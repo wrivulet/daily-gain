@@ -52,66 +52,6 @@ public class DefaultController {
                 "[商城系统 yudao-module-mall - 已禁用][参考 https://doc.iocoder.cn/mall/build/ 开启]");
     }
 
-    @RequestMapping("/admin-api/erp/**")
-    public CommonResult<Boolean> erp404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[ERP 模块 yudao-module-erp - 已禁用][参考 https://doc.iocoder.cn/erp/build/ 开启]");
-    }
-
-    @RequestMapping(value = { "/admin-api/wms/**"})
-    public CommonResult<Boolean> wms404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[WMS 仓库管理系统 yudao-module-wms - 已禁用][参考 https://doc.iocoder.cn/wms/build/ 开启]");
-    }
-
-    @RequestMapping("/admin-api/crm/**")
-    public CommonResult<Boolean> crm404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[CRM 模块 yudao-module-crm - 已禁用][参考 https://doc.iocoder.cn/crm/build/ 开启]");
-    }
-
-    @RequestMapping(value = { "/admin-api/mes/**"})
-    public CommonResult<Boolean> mes404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[MES 系统 yudao-module-mes - 已禁用][参考 https://doc.iocoder.cn/mes/build/ 开启]");
-    }
-
-    @RequestMapping("/admin-api/hrm/**")
-    public CommonResult<Boolean> hrm404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[HRM 人力资源管理系统 yudao-module-hrm - 已禁用][参考 https://doc.iocoder.cn/hrm/build/ 开启]");
-    }
-
-    @RequestMapping("/admin-api/fms/**")
-    public CommonResult<Boolean> fms404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[FMS 财务管理系统 yudao-module-fms - 已禁用][参考 https://doc.iocoder.cn/fms/build/ 开启]");
-    }
-
-    @RequestMapping("/admin-api/pms/**")
-    public CommonResult<Boolean> pms404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[PMS 项目管理系统 yudao-module-pms - 已禁用][参考 https://doc.iocoder.cn/pms/build/ 开启]");
-    }
-
-    @RequestMapping("/admin-api/oa/**")
-    public CommonResult<Boolean> oa404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[OA 协同办公 yudao-module-oa - 已禁用][参考 https://doc.iocoder.cn/oa/build/ 开启]");
-    }
-
-    @RequestMapping(value = { "/admin-api/ai1/**"})
-    public CommonResult<Boolean> ai404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[AI Agent 平台（SpringAI） yudao-module-ai1-springai - 已禁用][参考 https://doc.iocoder.cn/ai/build/ 开启]");
-    }
-
-    @RequestMapping(value = { "/admin-api/iot/**"})
-    public CommonResult<Boolean> iot404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[IoT 物联网 yudao-module-iot - 已禁用][参考 https://doc.iocoder.cn/iot/build/ 开启]");
-    }
-
     @RequestMapping(value = { "/admin-api/im/**"})
     public CommonResult<Boolean> im404() {
         return CommonResult.error(NOT_IMPLEMENTED.getCode(),

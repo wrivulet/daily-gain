@@ -13,9 +13,11 @@ script/docker-compose
 ├── .env.example             <-- 环境变量示例，复制为 .env 后修改
 ├── .gitignore               <-- 忽略 .env、web/dist/
 ├── nginx
-│   └── default.conf         <-- 静态资源、history 回退、/admin-api、/app-api、/infra/ws 反向代理
+│   └── default.conf         <-- 三个站点、history 回退、/admin-api、/app-api、/infra/ws 反向代理
 └── web
-    └── dist                 <-- 需自行放入前端打包产物（不随仓库提供）
+    ├── dist                 <-- Vue3 管理后台产物
+    ├── admin-uniapp         <-- 移动管理端 H5 产物
+    └── mall-uniapp          <-- 商城 H5 产物
 ```
 
 | 服务 | 镜像 | 说明 |
@@ -23,42 +25,56 @@ script/docker-compose
 | `mysql` | `mysql:8.4` | 首次启动导入 `sql/mysql/ruoyi-vue-pro.sql`、`sql/mysql/quartz.sql`，数据卷 `yudao-boot_mysql-data` |
 | `redis` | `redis:7.4-alpine` | 开启密码与 AOF，数据卷 `yudao-boot_redis-data` |
 | `yudao-server` | `yudao-server:${IMAGE_TAG}` | 由 `yudao-server/Dockerfile` 构建，端口 48080，只在 Compose 网络内访问 |
-| `web` | `nginx:1.28-alpine` | 对宿主机开放 `${WEB_PORT}`（默认 8080） |
+| `web` | `nginx:1.30.8` | 对宿主机开放管理后台 8080、移动管理端 8081、商城 8082，可通过 `.env` 调整 |
 
 容器之间通过服务名（`mysql`、`redis`、`yudao-server`）访问。MySQL、Redis、后端默认不映射到宿主机，不会与本机已有的 3306、6379、48080 冲突；需要时取消 `docker-compose.yml` 中对应 `ports` 的注释。
 
 ## 前置条件
 
 - Docker Engine + Docker Compose V2.20.2 及以上（`docker compose version` 可查看）
-- JDK 25、Maven（与源码根 `pom.xml` 的 `java.version` 一致）
-- 已按前端项目的部署说明完成打包
+- 使用 `script/build.sh`、`script/build-frontend.sh` 容器化构建，无需本机安装 JDK、Maven、Node 或 pnpm
+- 首次构建需要下载依赖，前端构建默认使用 `node:24.22.2-bookworm`
 
 ## 1. 打包后端
 
 在**源码根目录**执行：
 
 ```shell
-mvn clean package -pl yudao-server -am -Dmaven.test.skip=true
+./script/build.sh
 ```
 
 产物为 `yudao-server/target/yudao-server.jar`，`docker compose build` 时由 `yudao-server/Dockerfile` 复制进镜像。
 
 ## 2. 准备前端产物
 
-前端是独立仓库，这里不构建前端源码。打包前确认前端生产环境配置：
+三个前端的 GitHub 源码已放入 `yudao-ui/` 对应目录，来源和提交版本记录在 `yudao-ui/frontend-sources.json`，以普通源码纳入当前项目，不创建嵌套 Git 仓库。已有 README 和 Vue3 业务文件保留。
 
-- 浏览器访问地址使用 Nginx 的同源地址，例如 `http://localhost:8080`，不要写 `yudao-server`、`127.0.0.1:48080` 等容器名或后端端口
-- API 路径为 `/admin-api`：`yudao-ui-admin-vue3` 为 `.env.prod` 的 `VITE_BASE_URL` + `VITE_API_URL`；`yudao-ui-admin-vben` 为 `apps/web-*/.env.production` 的 `VITE_BASE_URL`、`VITE_GLOB_API_URL`
-- 前端 `VITE_APP_CAPTCHA_ENABLE` 与 `.env` 中的 `YUDAO_CAPTCHA_ENABLE` 一致
-
-将打包产物目录中的内容（包含 `index.html`）复制到 `script/docker-compose/web/dist/`，在**源码根目录**执行：
+先按第 3 节准备 `.env`，然后在**源码根目录**执行：
 
 ```shell
-mkdir -p script/docker-compose/web/dist
-cp -R /path/to/前端打包产物目录/. script/docker-compose/web/dist/
+# 安装锁定版本的依赖，构建三个前端并复制产物到 web/ 对应目录
+./script/build-frontend.sh
+
+# 也可单独构建一个前端
+./script/build-frontend.sh admin-vue3
+./script/build-frontend.sh admin-uniapp
+./script/build-frontend.sh mall-uniapp
 ```
 
-例如 `yudao-ui-admin-vue3` 执行 `pnpm build:prod` 后为 `dist-prod`；`yudao-ui-admin-vben` 执行 `pnpm build:antd` 后为 `apps/web-antd/dist`。
+| 前端源码 | 构建产物 | Compose 挂载目录 | 默认访问地址 |
+| --- | --- | --- | --- |
+| `yudao-ui/yudao-ui-admin-vue3` | `dist-docker/` | `web/dist/` | http://localhost:8080 |
+| `yudao-ui/yudao-ui-admin-uniapp` | `dist/build/h5/` | `web/admin-uniapp/` | http://localhost:8081 |
+| `yudao-ui/yudao-ui-mall-uniapp` | `dist/build/h5/` | `web/mall-uniapp/` | http://localhost:8082 |
+
+两个 uni-app 构建目标都是 H5 网页，不是小程序或原生 App。三个站点都部署在各自端口的根路径，避免静态资源和前端路由冲突；Nginx 统一代理 `/admin-api/`、`/app-api/`、`/infra/ws` 到后端。
+
+- 脚本使用各项目的 Docker 环境配置：管理后台和商城为 `.env.docker`，移动管理端为 `env/.env.docker`，原有开发配置不变。
+- API 加密开关设为 `false`，与当前后端配置一致；如果后端开启加密，需同步修改两个管理端的配置并重建。
+- 验证码开关优先使用构建命令的 `YUDAO_CAPTCHA_ENABLE`，其次读取 Compose `.env` 中的同名变量，默认 `true`；修改后需重新构建前端。
+- `NODE_IMAGE` 可覆盖构建镜像，`NPM_REGISTRY` 可覆盖依赖源，默认 `https://registry.npmjs.org`；依赖已安装时可用 `SKIP_INSTALL=1` 跳过安装。
+- 构建成功后才替换部署目录，上一份产物保留为同级的 `*.previous/`；所有产物和依赖缓存均不纳入版本管理。重新构建后需重建 `web` 容器，使目录挂载指向新产物。
+- 当前后端仅启用 system、infra，其他前端业务页面（包括商城、会员、支付）所需接口尚未启用；前端打包成功不代表这些功能可用。
 
 ## 3. 配置环境变量
 
@@ -72,6 +88,8 @@ cp .env.example .env
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `WEB_PORT` | `8080` | 前端访问端口 |
+| `ADMIN_UNIAPP_PORT` | `8081` | 移动管理端 H5 访问端口 |
+| `MALL_UNIAPP_PORT` | `8082` | 商城 H5 访问端口 |
 | `IMAGE_TAG` | `local` | 后端镜像 tag |
 | `MYSQL_DATABASE` | `ruoyi-vue-pro` | 数据库名 |
 | `MYSQL_ROOT_PASSWORD` | 示例值 | MySQL root 密码，仅供初始化与运维使用 |
@@ -101,21 +119,24 @@ docker compose logs -f yudao-server
 
 首次启动时 MySQL 需要导入 SQL，`yudao-server` 会等到 MySQL、Redis 健康检查通过后再启动。日志出现 `Started YudaoServerApplication` 后访问：
 
-- 管理后台：http://localhost:8080 （`WEB_PORT` 修改后对应调整）
+- 管理后台：http://localhost:8080 （`WEB_PORT`）
+- 移动管理端 H5：http://localhost:8081 （`ADMIN_UNIAPP_PORT`）
+- 商城 H5：http://localhost:8082 （`MALL_UNIAPP_PORT`）
 
 ## 5. 更新
 
 ```shell
 # 后端：回到源码根目录重新打包，再回到本目录重建、重启
 cd ../..
-mvn clean package -pl yudao-server -am -Dmaven.test.skip=true
+./script/build.sh
 cd script/docker-compose
 docker compose up -d --build yudao-server
 
-# 前端：清空 web/dist/ 内的文件（保留 dist 目录本身）后复制新产物，再重启 web；修改 nginx/default.conf 后同样执行
-rm -rf web/dist/*
-cp -R /path/to/前端打包产物目录/. web/dist/
-docker compose restart web
+# 前端：回到源码根目录重新打包，再重建 web 容器以刷新目录挂载
+cd ../..
+./script/build-frontend.sh
+cd script/docker-compose
+docker compose up -d --no-deps --force-recreate web
 ```
 
 如需回滚，可在打包前修改 `.env` 的 `IMAGE_TAG`，保留旧 tag 的镜像。

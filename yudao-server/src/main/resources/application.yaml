@@ -206,111 +206,6 @@ spring:
         annotation-scanner:
           enabled: false # TODO @芋艿：有 bug https://github.com/spring-projects/spring-ai/issues/4917 需要官方修复
 
-yudao:
-  ai1: # 按「提供方 + 能力」分层，对齐 spring.ai.{provider}.{capability}
-    gemini: # 谷歌：Gemini
-      chat:
-        enable: true
-        api-key: ${GEMINI_API_KEY:sk-xxxx}
-        model: gemini-2.5-flash
-    bytedance: # 字节跳动：豆包
-      chat:
-        enable: true
-        api-key: ${DOUBAO_API_KEY:sk-xxxx}
-        model: doubao-seed-2-1-turbo-260628
-    tencent: # 腾讯：混元
-      chat:
-        enable: true
-        api-key: ${HUNYUAN_API_KEY:sk-xxxx}
-        model: hy3-preview
-    siliconflow: # 硅基流动
-      chat:
-        enable: true
-        api-key: ${SILICONFLOW_API_KEY:sk-xxxx}
-        model: deepseek-ai/DeepSeek-V4-Pro
-    iflytek: # 科大讯飞：星火
-      chat:
-        enable: true
-        api-key: ${XINGHUO_API_KEY:sk-xxxx}
-        model: x2-flash
-    baichuan: # 百川智能
-      chat:
-        enable: true
-        api-key: ${BAICHUAN_API_KEY:sk-xxxx}
-        model: Baichuan-M3
-    baidu: # 百度：文心一言
-      chat:
-        enable: false
-        api-key: ${YIYAN_API_KEY:sk-xxxx}
-        model: ernie-5.1
-    zhipu: # 智谱：GLM
-      chat:
-        enable: false
-        api-key: ${ZHIPU_API_KEY:sk-xxxx}
-        model: glm-5.2
-    minimax: # MiniMax
-      chat:
-        enable: false
-        api-key: ${MINIMAX_API_KEY:sk-xxxx}
-        model: MiniMax-M3
-    moonshot: # 月之暗面：Kimi
-      chat:
-        enable: false
-        api-key: ${MOONSHOT_API_KEY:sk-xxxx}
-        model: kimi-k2.6
-    stepfun: # 阶跃星辰
-      chat:
-        enable: false
-        api-key: ${STEPFUN_API_KEY:sk-xxxx}
-        model: step-3.7-flash
-    xiaomi: # 小米：MiMo
-      chat:
-        enable: false
-        api-key: ${MIMO_API_KEY:sk-xxxx}
-        model: mimo-v2.6-flash
-    grok: # Grok
-      chat:
-        enable: false
-        api-key: ${GROK_API_KEY:sk-xxxx}
-        model: grok-4.3
-    midjourney: # Midjourney
-      image:
-        enable: true
-  #      base-url: https://api.holdai.top/mj-relax/mj
-        base-url: https://api.holdai.top/mj
-        api-key: ${MIDJOURNEY_API_KEY:sk-xxxx}
-        notify-url: http://java.nat300.top/admin-api/ai1/image/midjourney/notify
-    web-search:
-      enable: true
-      platform: deepseek # 联网搜索平台：deepseek（默认）、bocha、baidu、parallel（匿名访问 mcp.parallel.ai，无需 API Key）、keenable（未配置 API Key 时匿名访问 api.keenable.ai，有使用限额）
-      api-key: ${WEB_SEARCH_API_KEY:sk-xxxx} # 对应平台的 API Key：DeepSeek、博查、百度千帆；Keenable 可选
-    mcp: # MCP 服务
-      stdio-enabled: false # 是否允许本地进程（STDIO）MCP
-      placeholder-prefixes: [MCP_] # 配置里 ${NAME} 只允许引用 MCP_ 前缀的变量
-      max-request-timeout-ms: 600000 # 单次请求超时上限
-      max-result-length: 100000 # 工具结果返回给模型的最大字符数，超出截断
-    knowledge: # 知识库：Docling 独立解析服务、文档图片、Elasticsearch 全文检索（均为部署级配置，默认关闭；启动方式见 script/ai-knowledge/README.md）
-      docling:
-        enabled: false # 总开关；关闭时知识库“解析引擎”不能选 Docling，内置解析（Tika / PDFBox）不受影响
-        url: http://localhost:5001 # docling-serve 地址，可以是内网地址；yudao-server 与它在同一个 Docker 网络时用 http://docling-serve:5001
-        api-key: ${DOCLING_API_KEY:} # 可选，与 docling-serve 的 DOCLING_SERVE_API_KEY 一致；只来自环境变量 / Secret，不写明文
-        connect-timeout: 5s # 所有请求建连
-        read-timeout: 30s # 提交、轮询、取结果的单个请求
-        timeout: 5m # 任务总超时：提交到取回结果；docling-serve 的 DOCLING_SERVE_MAX_DOCUMENT_TIMEOUT 应不小于该值
-        concurrency: 3 # 同时提交给 Docling 的文档数；生产上不宜超过“副本数 × 每副本线程数”
-        pdf-backend: # 可空：为空不传，使用所部署版本的默认后端（例如 dlparse_v4）
-        ocr-lang: [ch_sim, en] # 扫描页 OCR 语言代码，取决于 Docling 部署时选用的 OCR 引擎（EasyOCR 为 ch_sim、en）
-      image:
-        max-count: 100 # 单份文档保存图片数上限（内置解析与 Docling 共用），超出的不保存
-        max-bytes: 10485760 # 单张图片最大字节数，默认 10 MB
-      elasticsearch:
-        enabled: false # 总开关；关闭时知识库的全文、混合检索不可用，向量检索不受影响
-        uris: http://127.0.0.1:9200 # 多个用逗号分隔，仅使用第一个
-        username: ${ELASTICSEARCH_USERNAME:}
-        password: ${ELASTICSEARCH_PASSWORD:}
-        index-prefix: yudao_ai1_knowledge # 实际索引为 {index-prefix}_chunk，全部知识库共用，按 tenant_id + knowledge_id 过滤隔离
-        analyzer: AUTO # AUTO：已装 analysis-ik 插件则用 ik，否则 standard；也可强制 IK、STANDARD
-
 --- #################### 芋道相关配置 ####################
 
 yudao:
@@ -400,8 +295,6 @@ yudao:
       - mail_account
       - mail_template
       - sms_template
-      - iot:device
-      - iot:thing_model_list
   sms-code: # 短信验证码相关的配置项
     expire-times: 10m
     send-frequency: 1m
@@ -423,10 +316,5 @@ yudao:
       kd100:
         key: pLXUGAwK5305
         customer: E77DF18BE109F454A5CD319E44BF5177
-  iot:
-    message-bus:
-      type: redis # 消息总线的类型
-    storage:
-      type: tdengine # 时序存储的类型：tdengine、iotdb、questdb，需要配置同名的 spring.datasource.dynamic.datasource 数据源
 
 debug: false

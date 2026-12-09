@@ -70,3 +70,6 @@ export const WmProductRecptApi = {
     return await request.download({ url: '/mes/wm/product-recpt/export-excel', params })
   }
 }
+
+// 同时提供新版页面使用的 Receipt 接口，保留现有 Recpt 接口。
+export { WmProductReceiptApi, type WmProductReceiptVO } from './receipt'

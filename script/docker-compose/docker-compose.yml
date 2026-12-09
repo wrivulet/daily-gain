@@ -6,7 +6,7 @@ name: yudao-boot
 
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4.13.1
     restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
@@ -14,9 +14,9 @@ services:
     environment:
       TZ: Asia/Shanghai
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ruoyi-vue-pro}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_USER: ${MYSQL_USER:-yudao}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - mysql-data:/var/lib/mysql
       # 仅在 mysql-data 卷为空（首次启动）时，按文件名顺序执行；SQL 文件不存在时直接报错，避免被创建成空目录
@@ -44,7 +44,7 @@ services:
       start_period: 60s
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4.11
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}"]
     environment:
@@ -93,15 +93,29 @@ services:
     #   - "127.0.0.1:48080:48080"
 
   web:
-    image: nginx:1.28-alpine
+    image: nginx:1.30.8
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
+      - "${ADMIN_UNIAPP_PORT:-8081}:81"
+      - "${MALL_UNIAPP_PORT:-8082}:82"
     volumes:
       # 前端打包产物（包含 index.html 的目录内容）复制到 ./web/dist
       - type: bind
         source: ./web/dist
         target: /usr/share/nginx/html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./web/admin-uniapp
+        target: /usr/share/nginx/admin-uniapp
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./web/mall-uniapp
+        target: /usr/share/nginx/mall-uniapp
         read_only: true
         bind:
           create_host_path: false

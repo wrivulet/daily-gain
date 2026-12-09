@@ -1,0 +1,17 @@
+[
+  {
+    "directory": "yudao-ui/yudao-ui-admin-vue3",
+    "repository": "https://github.com/yudaocode/yudao-ui-admin-vue3.git",
+    "revision": "09932226b1a2350dabbbad4b2e9ea52855a1d86d"
+  },
+  {
+    "directory": "yudao-ui/yudao-ui-admin-uniapp",
+    "repository": "https://github.com/yudaocode/yudao-ui-admin-uniapp.git",
+    "revision": "afe40fb6a9449887e0338565409e4a1965b1a26e"
+  },
+  {
+    "directory": "yudao-ui/yudao-ui-mall-uniapp",
+    "repository": "https://github.com/yudaocode/yudao-mall-uniapp.git",
+    "revision": "40471d1b34796116037f6023c894d5116cff627a"
+  }
+]

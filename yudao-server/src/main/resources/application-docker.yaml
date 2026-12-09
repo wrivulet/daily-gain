@@ -1,0 +1,164 @@
+# Docker 部署专用配置：SPRING_PROFILES_ACTIVE=docker
+# 在 script/docker-compose/.env 中设置 SPRING_PROFILES_ACTIVE=docker 后重新构建后端并部署。
+# 连接信息可通过环境变量注入；Compose 已通过 SPRING_DATASOURCE_*、SPRING_DATA_REDIS_* 覆盖连接配置，
+# 冒号后为默认值，对应 docker-compose 中的服务名 mysql / redis。
+# 相比 application-dev.yaml：去掉了第三方密钥、关闭 Druid 控台、收紧 Actuator 暴露范围。
+
+server:
+  port: 48080
+
+--- #################### 数据库相关配置 ####################
+
+spring:
+  datasource:
+    druid: # Druid 【监控】相关的全局配置
+      web-stat-filter:
+        enabled: false
+      stat-view-servlet:
+        enabled: false # 容器部署默认关闭 Druid 控台；需要时改为 true，并务必设置下面的账号密码
+        url-pattern: /druid/*
+        login-username: ${DRUID_USERNAME:}
+        login-password: ${DRUID_PASSWORD:}
+      filter:
+        stat:
+          enabled: true
+          log-slow-sql: true # 慢 SQL 记录
+          slow-sql-millis: 100
+          merge-sql: true
+        wall:
+          config:
+            multi-statement-allow: true
+    dynamic: # 多数据源配置
+      druid: # Druid 【连接池】相关的全局配置
+        initial-size: 5 # 初始连接数
+        min-idle: 10 # 最小连接池数量
+        max-active: 20 # 最大连接池数量
+        max-wait: 60000 # 获取连接等待超时时间，单位：毫秒（1 分钟）
+        time-between-eviction-runs-millis: 60000 # 检测需要关闭的空闲连接的间隔，单位：毫秒（1 分钟）
+        min-evictable-idle-time-millis: 600000 # 连接在池中最小生存时间，单位：毫秒（10 分钟）
+        max-evictable-idle-time-millis: 1800000 # 连接在池中最大生存时间，单位：毫秒（30 分钟）
+        validation-query: SELECT 1 FROM DUAL # 检测连接是否有效
+        test-while-idle: true
+        test-on-borrow: false
+        test-on-return: false
+        pool-prepared-statements: true # 是否开启 PreparedStatement 缓存
+        max-pool-prepared-statement-per-connection-size: 20 # 每个连接缓存的 PreparedStatement 数量
+      primary: master
+      datasource:
+        master:
+          url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:ruoyi-vue-pro}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+          username: ${MYSQL_USER:yudao}
+          password: ${MYSQL_PASSWORD:}
+        slave: # 模拟从库，这里与主库指向同一个实例，可根据需要修改
+          lazy: true # 开启懒加载，保证启动速度
+          url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:ruoyi-vue-pro}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+          username: ${MYSQL_USER:yudao}
+          password: ${MYSQL_PASSWORD:}
+
+  # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
+  data:
+    redis:
+      host: ${REDIS_HOST:redis} # 地址
+      port: ${REDIS_PORT:6379} # 端口
+      database: ${REDIS_DATABASE:1} # 数据库索引
+      password: ${REDIS_PASSWORD:} # 密码
+
+--- #################### 定时任务相关配置 ####################
+
+# Quartz 配置项，对应 QuartzProperties 配置类
+spring:
+  quartz:
+    auto-startup: true # 需要开启 Job
+    scheduler-name: schedulerName # Scheduler 名字。默认为 schedulerName
+    job-store-type: jdbc # Job 存储器类型。默认为 memory 表示内存，可选 jdbc 使用数据库。
+    wait-for-jobs-to-complete-on-shutdown: true # 应用关闭时，是否等待定时任务执行完成
+    properties:
+      org:
+        quartz:
+          # Scheduler 相关配置
+          scheduler:
+            instanceName: schedulerName
+            instanceId: AUTO # 自动生成 instance ID
+          # JobStore 相关配置
+          jobStore:
+            class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
+            isClustered: true # 是集群模式
+            clusterCheckinInterval: 15000 # 集群检查频率，单位：毫秒。默认为 15000，即 15 秒
+            misfireThreshold: 60000 # misfire 阀值，单位：毫秒。
+          # 线程池相关配置
+          threadPool:
+            threadCount: 25 # 线程池大小。默认为 10 。
+            threadPriority: 5 # 线程优先级
+            class: org.quartz.simpl.SimpleThreadPool # 线程池类型
+    jdbc: # 使用 JDBC 的 JobStore 的时候，JDBC 的配置
+      initialize-schema: NEVER # 表结构由 docker-compose 挂载的 quartz.sql 初始化，这里不自动创建
+
+--- #################### 服务保障相关配置 ####################
+
+# Lock4j 配置项
+lock4j:
+  acquire-timeout: 3000 # 获取分布式锁超时时间，默认为 3000 毫秒
+  expire: 30000 # 分布式锁的超时时间，默认为 30000 毫秒
+
+--- #################### 监控相关配置 ####################
+
+# Actuator 监控端点的配置项；容器部署只开放必要端点，避免敏感信息泄露
+management:
+  endpoints:
+    web:
+      base-path: /actuator # Actuator 提供的 API 接口的根目录。默认为 /actuator
+      exposure:
+        include: health,info # 如需更多端点，请显式列出，不要使用 '*'
+
+# Spring Boot Admin 配置项（application.yaml 中引用了 context-path，因此必须保留）
+spring:
+  boot:
+    admin:
+      # Spring Boot Admin Client 客户端的相关配置
+      client:
+        url: http://127.0.0.1:${server.port}/${spring.boot.admin.context-path} # 设置 Spring Boot Admin Server 地址
+        instance:
+          service-host-type: IP # 注册实例时，优先使用 IP [IP, HOST_NAME, CANONICAL_HOST_NAME]
+        username: ${SBA_USERNAME:admin}
+        password: ${SBA_PASSWORD:admin}
+      # Spring Boot Admin Server 服务端的相关配置
+      context-path: /admin
+
+# 日志文件配置
+logging:
+  file:
+    name: ${user.home}/logs/${spring.application.name}.log # 日志文件名，全路径
+
+--- #################### 微信客户端相关配置 ####################
+
+# system 模块仍依赖微信客户端 Bean，保留 RedisTemplate + HttpComponents 配置，
+# 与现有 YudaoWxClientConfiguration 配合使用；凭据留空时不能调用微信接口。
+# 可通过容器环境变量或外部配置补充凭据；Compose 的 .env 不会自动将额外变量注入容器。
+wx:
+  mp:
+    app-id: ${WX_MP_APP_ID:}
+    secret: ${WX_MP_SECRET:}
+    config-storage:
+      type: RedisTemplate
+      key-prefix: wx
+      http-client-type: HttpComponents
+  miniapp:
+    appid: ${WX_MINIAPP_APPID:}
+    secret: ${WX_MINIAPP_SECRET:}
+    config-storage:
+      type: RedisTemplate
+      key-prefix: wa
+      http-client-type: HttpComponents
+
+--- #################### 芋道相关配置 ####################
+
+# 芋道配置项，设置当前项目所有自定义的配置
+yudao:
+  demo: false # 关闭演示模式
+
+justauth:
+  enabled: false # 未配置第三方登录（钉钉、企业微信等）密钥时保持关闭；需要时参考 application-dev.yaml 补充
+  cache:
+    type: REDIS
+    prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效
+    timeout: 24h # 超时时长，目前只对 Redis 缓存生效

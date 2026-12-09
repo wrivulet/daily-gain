@@ -54,13 +54,13 @@ public class GlobalExceptionHandlerTest {
     public void testDefaultExceptionHandler_tableNotExists_mysql() {
         // 准备参数
         Exception ex = new RuntimeException("nested exception",
-                new SQLException("Table 'ruoyi-vue-pro.erp_product' doesn't exist", "42S02", 1146));
+                new SQLException("Table 'ruoyi-vue-pro.bpm_category' doesn't exist", "42S02", 1146));
 
         // 调用
         CommonResult<?> result = globalExceptionHandler.defaultExceptionHandler(request, ex);
         // 断言
         assertEquals(NOT_IMPLEMENTED.getCode(), result.getCode());
-        assertTrue(result.getMsg().contains("yudao-module-erp"));
+        assertTrue(result.getMsg().contains("yudao-module-bpm"));
     }
 
     @Test
@@ -104,7 +104,7 @@ public class GlobalExceptionHandlerTest {
     public void testDefaultExceptionHandler_permissionDenied() {
         // 准备参数：权限不足，不是表不存在
         Exception ex = new RuntimeException("nested exception",
-                new SQLException("SELECT command denied to user 'u'@'localhost' for table 'erp_product'", "42000", 1142));
+                new SQLException("SELECT command denied to user 'u'@'localhost' for table 'bpm_category'", "42000", 1142));
 
         // 调用
         CommonResult<?> result = globalExceptionHandler.defaultExceptionHandler(request, ex);
@@ -115,7 +115,7 @@ public class GlobalExceptionHandlerTest {
     @Test
     public void testDefaultExceptionHandler_permissionDeniedWithLegacyPhrase() {
         Exception ex = new RuntimeException("nested exception", new SQLException(
-                "SELECT command denied to user 'doesn't exist'@'localhost' for table 'erp_product'",
+                "SELECT command denied to user 'doesn't exist'@'localhost' for table 'bpm_category'",
                 "42000", 1142));
 
         CommonResult<?> result = globalExceptionHandler.defaultExceptionHandler(request, ex);

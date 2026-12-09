@@ -49,3 +49,6 @@ export const WmProductRecptDetailApi = {
     return await request.delete({ url: '/mes/wm/product-recpt-detail/delete?id=' + id })
   }
 }
+
+// 同时提供新版页面使用的 Receipt 接口，保留现有 Recpt 接口。
+export { WmProductReceiptDetailApi, type WmProductReceiptDetailVO } from './receipt'
