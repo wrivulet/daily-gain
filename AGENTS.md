@@ -27,15 +27,17 @@
 
 - 本项目以芋道 `ruoyi-vue-pro` 为基础框架，采用 Maven 多模块结构；当前使用 JDK 25、Spring Boot 4.x，准确版本以根目录 `pom.xml` 为准。
 - 用户已配置框架文档 MCP 服务 `yudao-boot-doc`。遇到框架使用、配置、扩展方式等问题时，优先查询该服务，并结合本地实现判断；当前会话未暴露该服务时，应如实说明，不能声称已经查询。
-- 项目已由其他 Agent 裁剪，用户确认裁剪后后端编译成功。当前后端业务依赖为 `yudao-module-system`、`yudao-module-infra`；模块是否启用应同时查看根目录和 `yudao-server/pom.xml`。
+- 项目已裁剪并重新启用商城。当前后端包含 system、infra、member、pay，以及 mall 下的 product、promotion、trade、statistics；模块是否启用应同时查看根目录和 `yudao-server/pom.xml`。
 - 根目录 README 保留了上游完整项目介绍，不能据此认定所有模块仍存在或已启用；不要擅自恢复已裁剪模块。
 - 保留用户和其他 Agent 的现有改动，不覆盖、不回退与当前任务无关的修改。
+- 两个管理端及 MySQL 初始化数据已配套裁剪 ERP、CRM、MES、WMS、HRM、FMS、PMS、OA、AI（含 ai1/ai2）、IoT；不要恢复这些模块的页面、菜单、字典或依赖。BPM 自带的请假示例、infra 的主子表 ERP 演示属于保留模块，不按名称误删。
 
 ## 5. 目录与开发约定
 
 - `yudao-server/`：后端启动模块和环境配置。
 - `yudao-framework/`：公共工具和 Spring Boot Starter；修改前评估对业务模块的影响。
 - `yudao-module-system/`、`yudao-module-infra/`：当前启用的业务模块；遵循邻近代码的分层、命名、响应和异常处理方式。
+- `yudao-module-member/`、`yudao-module-pay/`、`yudao-module-mall/`：已启用的会员、支付和商城后端；Docker 本地体验使用模拟支付与余额支付，真实支付渠道、短信及物流服务按需配置。
 - `yudao-ui/`：前端相关目录，修改前确认目标子项目及实际源码是否存在。
 - `sql/`：按数据库类型组织的 SQL；`script/`：编译、部署等脚本。
 - 配置按 `application.yaml` 和 `application-{profile}.yaml` 组织；Docker 使用 `application-docker.yaml`，启用方式为 `SPRING_PROFILES_ACTIVE=docker`。
@@ -58,7 +60,7 @@
 
 - 脚本支持 `MAVEN_IMAGE`、`MAVEN_SETTINGS`、`M2_REPO`，具体行为以脚本为准。
 - 跳过测试的打包成功只代表编译和打包通过，不能表述为测试通过。
-- Compose 部署说明见 `script/docker-compose/README.md`；当前 Compose 默认 profile 为 `dev`，使用 Docker 专用配置时需在其 `.env` 中设为 `docker`。
+- Compose 部署说明见 `script/docker-compose/README.md`；默认 profile 为 `docker`。MySQL 新卷按序导入基础、Quartz、会员、支付、商城和 `mall-docker.sql`，已有库不得重复导入带 DROP TABLE 的原始脚本。
 - 仅修改文档或 YAML 配置时，优先检查内容、YAML 语法及配置一致性；无需重复全量编译。容器启动或连接未实测时应明确说明。
 - 前端源码位于 `yudao-ui/yudao-ui-admin-vue3`、`yudao-ui/yudao-ui-admin-uniapp`、`yudao-ui/yudao-ui-mall-uniapp`，GitHub 来源与提交版本见 `yudao-ui/frontend-sources.json`。
 - 前端容器化构建使用 `./script/build-frontend.sh [all|admin-vue3|admin-uniapp|mall-uniapp]`；两个 uni-app 目标为 H5，三个站点默认端口分别为 8080、8081、8082。打包产物自动放入 `script/docker-compose/web/`，详见同目录部署说明。

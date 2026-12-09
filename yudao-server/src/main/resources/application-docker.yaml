@@ -155,6 +155,21 @@ wx:
 # 芋道配置项，设置当前项目所有自定义的配置
 yudao:
   demo: false # 关闭演示模式
+  tencent-lbs-key: ${TENCENT_LBS_KEY:} # 门店地图按需配置腾讯位置服务密钥
+  pay:
+    # 容器内模拟支付使用本服务地址；接入真实渠道时改为渠道可访问的公网地址。
+    order-notify-url: ${PAY_NOTIFY_BASE_URL:http://yudao-server:48080}/admin-api/pay/notify/order
+    refund-notify-url: ${PAY_NOTIFY_BASE_URL:http://yudao-server:48080}/admin-api/pay/notify/refund
+    transfer-notify-url: ${PAY_NOTIFY_BASE_URL:http://yudao-server:48080}/admin-api/pay/notify/transfer
+  trade:
+    order:
+      pay-app-key: mall
+      pay-expire-time: 2h
+      receive-expire-time: 14d
+      comment-expire-time: 7d
+      status-sync-to-wxa-enable: false # 未配置微信小程序时不向微信同步订单
+    express:
+      client: NOT_PROVIDE # 快递查询服务按需配置，避免调用示例账号
 
 justauth:
   enabled: false # 未配置第三方登录（钉钉、企业微信等）密钥时保持关闭；需要时参考 application-dev.yaml 补充

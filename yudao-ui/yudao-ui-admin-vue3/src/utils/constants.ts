@@ -436,17 +436,6 @@ export const TradeOrderStatusEnum = {
   }
 }
 
-// ========== ERP - 企业资源计划 ==========
-
-export const ErpBizType = {
-  PURCHASE_ORDER: 10,
-  PURCHASE_IN: 11,
-  PURCHASE_RETURN: 12,
-  SALE_ORDER: 20,
-  SALE_OUT: 21,
-  SALE_RETURN: 22
-}
-
 // ========== BPM 模块 ==========
 
 export const BpmModelType = {

@@ -72,6 +72,8 @@ for APP in "${TARGETS[@]}"; do
       DEPLOY_DIR=dist
       ;;
     admin-uniapp)
+      # 两个 JSON 均由源码配置生成；清理旧文件，避免已删除分包的路由残留。
+      rm -f src/pages.json src/manifest.json
       node scripts/create-base-files.js
       corepack pnpm exec uni build -p h5 --mode docker
       BUILD_DIR=dist/build/h5

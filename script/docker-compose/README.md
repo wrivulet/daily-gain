@@ -49,6 +49,8 @@ script/docker-compose
 
 三个前端的 GitHub 源码已放入 `yudao-ui/` 对应目录，来源和提交版本记录在 `yudao-ui/frontend-sources.json`，以普通源码纳入当前项目，不创建嵌套 Git 仓库。已有 README 和 Vue3 业务文件保留。
 
+两个管理端已配套裁剪 ERP、CRM、MES、WMS、HRM、FMS、PMS、OA、AI（含 ai1/ai2）、IoT 的页面、API、路由、菜单、字典和专用代码。BPM、商城、会员、支付、公众号、报表、IM 等未列入本次裁剪范围；BPM 请假示例和 infra 主子表 ERP 演示继续保留。商城 H5 未引用本次裁剪模块，保留原有功能。
+
 先按第 3 节准备 `.env`，然后在**源码根目录**执行：
 
 ```shell
@@ -74,7 +76,8 @@ script/docker-compose
 - 验证码开关优先使用构建命令的 `YUDAO_CAPTCHA_ENABLE`，其次读取 Compose `.env` 中的同名变量，默认 `true`；修改后需重新构建前端。
 - `NODE_IMAGE` 可覆盖构建镜像，`NPM_REGISTRY` 可覆盖依赖源，默认 `https://registry.npmjs.org`；依赖已安装时可用 `SKIP_INSTALL=1` 跳过安装。
 - 构建成功后才替换部署目录，上一份产物保留为同级的 `*.previous/`；所有产物和依赖缓存均不纳入版本管理。重新构建后需重建 `web` 容器，使目录挂载指向新产物。
-- 当前后端仅启用 system、infra，其他前端业务页面（包括商城、会员、支付）所需接口尚未启用；前端打包成功不代表这些功能可用。
+- 当前后端启用 system、infra、member、pay，以及商城的商品、营销、交易、统计模块。BPM、公众号、报表、IM 等后端仍未启用。
+- 本地支付默认仅启用模拟支付与余额支付，原始脚本中的微信、支付宝演示渠道被 `mall-docker.sql` 停用。真实支付需要配置商户参数、可访问的通知地址；短信与门店地图、物流查询服务也需按需配置。
 
 ## 3. 配置环境变量
 
@@ -95,11 +98,13 @@ cp .env.example .env
 | `MYSQL_ROOT_PASSWORD` | 示例值 | MySQL root 密码，仅供初始化与运维使用 |
 | `MYSQL_USER` / `MYSQL_PASSWORD` | `yudao` / 示例值 | 应用使用的账号，只拥有 `MYSQL_DATABASE` 库权限 |
 | `REDIS_PASSWORD` | 示例值 | Redis 密码 |
-| `SPRING_PROFILES_ACTIVE` | `dev` | 后端 profile |
+| `SPRING_PROFILES_ACTIVE` | `docker` | 后端 profile |
+| `PAY_NOTIFY_BASE_URL` | `http://yudao-server:48080` | 支付渠道通知地址根路径，真实渠道需改为公网地址，不带末尾斜杠 |
+| `TENCENT_LBS_KEY` | 空 | 门店地图的腾讯位置服务密钥 |
 | `JAVA_OPTS` | `-Xms512m -Xmx512m ...` | JVM 参数 |
 | `YUDAO_CAPTCHA_ENABLE` | `true` | 是否开启登录验证码 |
 
-后端的数据库（主库 `master`、从库 `slave`）、Redis 连接，由 `docker-compose.yml` 通过环境变量覆盖 `application-dev.yaml` 中的 `127.0.0.1` 等地址；其余配置仍使用 `application.yaml`、`application-dev.yaml`。
+后端的数据库（主库 `master`、从库 `slave`）、Redis 连接，由 `docker-compose.yml` 通过环境变量覆盖；其余配置使用 `application.yaml`、`application-docker.yaml`。本地模拟支付的业务回调通过 Compose 服务名访问后端。
 
 ## 4. 构建并启动
 
@@ -152,6 +157,9 @@ docker compose down
 
 ## 数据库初始化说明
 
+- MySQL 新卷按文件名顺序导入：基础 `ruoyi-vue-pro.sql`、`quartz.sql`、`member-2026-11-28.sql`、`pay-2026-04-18.sql`、`mall-2026-04-18.sql`，最后执行 `mall-docker.sql` 适配支付回调与本地渠道。现有环境已增量导入 11 张会员表、14 张支付表、49 张商城表，共 133 张表（含 11 张 Quartz 表）。
+- 用户提供的三份业务初始化脚本带 `DROP TABLE`，仅用于首次初始化；已有库追加功能应先备份、确认目标表不存在，再单独导入。不要为重新导入这些脚本删除现有数据卷。
+- `sql/mysql/ruoyi-vue-pro.sql` 已清理上述裁剪模块的 1448 条菜单、282 类字典及 1280 条字典数据、16 条定时任务、276 条菜单授权，并同步移除租户套餐中的相关菜单编号；48 张表的结构及其他初始化数据保持不变。原 SQL 中另有 32 条授权引用已不存在的其他菜单，本次未扩大范围修改。
 - SQL 只在 `mysql-data` 数据卷为空（首次启动）时执行一次；之后修改 SQL 文件、`.env` 中的 `MYSQL_*` 账号密码，都不会作用于已有数据库。
 - 首次导入中途失败（例如容器被强制停止），数据卷会处于半初始化状态，需要确认数据可丢弃后执行 `docker compose down`、`docker volume rm yudao-boot_mysql-data` 再重新启动。
 - 已有数据卷升级到新版本时，SQL 不会自动执行。请先备份，再手动执行对应的升级 SQL，例如：

@@ -90,7 +90,8 @@ export default defineConfig(({ command, mode }) => {
       UniLayouts(),
       UniPlatform(),
       UniManifest(),
-      UniComponents({ // 仅自动导入本地组件；Wot UI 与 z-paging 由 pages.config.ts 的 easycom 解析
+      UniComponents({
+        // 仅自动导入本地组件；Wot UI 与 z-paging 由 pages.config.ts 的 easycom 解析
         resolvers: [YudaoUiResolver()],
         extensions: ['vue'],
         deep: true, // 是否递归扫描子目录，
@@ -105,24 +106,14 @@ export default defineConfig(({ command, mode }) => {
           'src/pages-core', // 这个是相对必要的路由，尽量留着（登录页、注册页、404页等）
           'src/pages-system', // “系统管理”模块
           'src/pages-infra', // “基础设施”模块
-          'src/pages-bpm', // “工作流程”模块
-          'src/pages-crm', // “客户管理”模块
-          'src/pages-statistics', // “统计中心”模块
-          'src/pages-iot', // “物联网”模块
+          'src/pages-bpm', // “客户管理”模块
+          'src/pages-statistics', // “物联网”模块
           'src/pages-member', // “会员中心”模块
           'src/pages-pay', // “支付管理”模块
           'src/pages-mp', // “公众号管理”模块
-          'src/pages-mall', // “商城管理”模块
-          'src/pages-mes', // “生产制造”模块
-          'src/pages-ai1', // “人工智能”模块
-          'src/pages-im', // “即时通讯”模块
-          'src/pages-erp', // “ERP 管理”模块
-          'src/pages-hrm', // “人力资源管理”模块
-          'src/pages-fms', // “财务会计”模块
-          'src/pages-wms', // “仓储管理”模块
-          'src/pages-pms', // “项目管理”模块
-          'src/pages-oa', // “OA 办公”模块
-          'src/pages-report', // “报表管理”模块
+          'src/pages-mall', // “人工智能”模块
+          'src/pages-im', // “OA 办公”模块
+          'src/pages-report',
         ],
         dts: 'src/types/uni-pages.d.ts',
       }),
@@ -137,11 +128,7 @@ export default defineConfig(({ command, mode }) => {
       }),
       // 若存在改变 pages.json 的插件，请将 UniKuRoot 放置其后
       UniKuRoot({
-        excludePages: [
-          '**/components/**/**.*',
-          '**/sections/**/**.*',
-          'src/pages-crm/statistics/**',
-        ],
+        excludePages: ['**/components/**/**.*', '**/sections/**/**.*'],
       }),
       Uni(),
       {
@@ -150,7 +137,7 @@ export default defineConfig(({ command, mode }) => {
         // 自定义插件禁用 vite:vue 插件的 devToolsEnabled，强制编译 vue 模板时 inline 为 true
         name: 'fix-vite-plugin-vue',
         configResolved(config) {
-          const plugin = config.plugins.find(p => p.name === 'vite:vue')
+          const plugin = config.plugins.find((p) => p.name === 'vite:vue')
           if (plugin && plugin.api && plugin.api.options) {
             plugin.api.options.devToolsEnabled = false
           }
@@ -171,18 +158,20 @@ export default defineConfig(({ command, mode }) => {
       UNI_PLATFORM === 'h5' && {
         name: 'html-transform',
         transformIndexHtml(html) {
-          return html.replace('%BUILD_TIME%', dayjs().format('YYYY-MM-DD HH:mm:ss')).replace('%VITE_APP_TITLE%', VITE_APP_TITLE)
+          return html
+            .replace('%BUILD_TIME%', dayjs().format('YYYY-MM-DD HH:mm:ss'))
+            .replace('%VITE_APP_TITLE%', VITE_APP_TITLE)
         },
       },
       // 打包分析插件，h5 + 生产环境才弹出
-      UNI_PLATFORM === 'h5'
-      && mode === 'production'
-      && visualizer({
-        filename: './node_modules/.cache/visualizer/stats.html',
-        open: true,
-        gzipSize: true,
-        brotliSize: true,
-      }),
+      UNI_PLATFORM === 'h5' &&
+        mode === 'production' &&
+        visualizer({
+          filename: './node_modules/.cache/visualizer/stats.html',
+          open: true,
+          gzipSize: true,
+          brotliSize: true,
+        }),
       // 原生插件资源复制插件 - 仅在 app 平台且启用时生效
       createCopyNativeResourcesPlugin(
         UNI_PLATFORM === 'app' && VITE_COPY_NATIVE_RES_ENABLE === 'true',
@@ -196,10 +185,11 @@ export default defineConfig(({ command, mode }) => {
       }),
       // 自动打开开发者工具插件 (必须修改 .env 文件中的 VITE_WX_APPID)
       // 上传或 CI 场景可通过 SKIP_OPEN_DEVTOOLS=true 跳过
-      SKIP_OPEN_DEVTOOLS !== 'true' && openDevTools({
-        mode,
-        wechatDevtoolsCliPath: WECHAT_DEVTOOLS_CLI_PATH,
-      }),
+      SKIP_OPEN_DEVTOOLS !== 'true' &&
+        openDevTools({
+          mode,
+          wechatDevtoolsCliPath: WECHAT_DEVTOOLS_CLI_PATH,
+        }),
     ],
     define: {
       __VITE_APP_PROXY__: JSON.stringify(VITE_APP_PROXY_ENABLE),
@@ -239,7 +229,7 @@ export default defineConfig(({ command, mode }) => {
               target: VITE_SERVER_BASEURL,
               changeOrigin: true,
               // 后端有/api前缀则不做处理，没有则需要去掉
-              rewrite: path => path.replace(new RegExp(`^${VITE_APP_PROXY_PREFIX}`), ''),
+              rewrite: (path) => path.replace(new RegExp(`^${VITE_APP_PROXY_PREFIX}`), ''),
             },
           }
         : undefined,

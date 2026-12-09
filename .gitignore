@@ -58,3 +58,8 @@ application-my.yaml
 /output
 /.playwright-cli
 /.playwright-mcp
+
+# Download sql
+sql/mysql/member-2026-11-28.sql
+sql/mysql/mall-2026-04-18.sql
+sql/mysql/pay-2026-04-18.sql

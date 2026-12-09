@@ -112,8 +112,7 @@ const whiteList = [
   '/auth-redirect',
   '/bind',
   '/register',
-  '/oauthLogin/gitee',
-  '/pms/kb/document/share'
+  '/oauthLogin/gitee'
 ]
 
 // 公开分享页的静态路由名：凭分享自身的访问令牌打开，与后台登录无关。无论是否有后台令牌都直接放行，

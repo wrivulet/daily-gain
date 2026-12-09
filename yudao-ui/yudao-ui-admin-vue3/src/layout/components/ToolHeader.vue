@@ -12,7 +12,6 @@ import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import RouterSearch from '@/components/RouterSearch/index.vue'
 import TenantVisit from '@/layout/components/TenantVisit/index.vue'
-import FmsAccountSetSwitch from '@/views/fms/components/account-set/FmsAccountSetSwitch.vue'
 import { useSetting } from '@/layout/components/Setting'
 import { useAppStore } from '@/store/modules/app'
 import { useDesign } from '@/hooks/web/useDesign'
@@ -228,7 +227,6 @@ export default defineComponent({
           </div>
         ) : undefined}
         <div ref={rightRef} class="h-full flex items-center">
-          <FmsAccountSetSwitch />
           {hasTenantVisitPermission.value ? <TenantVisit /> : undefined}
           {/* 项目配置、IM 入口为原生 button，可键盘聚焦并带可访问名称 */}
           {hideSetting ? undefined : (

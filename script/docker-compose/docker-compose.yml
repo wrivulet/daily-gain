@@ -32,6 +32,30 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ../../sql/mysql/member-2026-11-28.sql
+        target: /docker-entrypoint-initdb.d/03-member.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../sql/mysql/pay-2026-04-18.sql
+        target: /docker-entrypoint-initdb.d/04-pay.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../sql/mysql/mall-2026-04-18.sql
+        target: /docker-entrypoint-initdb.d/05-mall.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../sql/mysql/mall-docker.sql
+        target: /docker-entrypoint-initdb.d/06-mall-docker.sql
+        read_only: true
+        bind:
+          create_host_path: false
     # 默认不对宿主机开放；需要本机客户端连接时，取消注释（避免与本机已有 3306 冲突）
     # ports:
     #   - "127.0.0.1:13306:3306"
@@ -67,7 +91,7 @@ services:
     image: yudao-server:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
       JAVA_OPTS: ${JAVA_OPTS:--Xms512m -Xmx512m -Djava.security.egd=file:/dev/./urandom}
       # 数据库：主库、从库都要覆盖，否则会使用 application-${SPRING_PROFILES_ACTIVE}.yaml 中的 127.0.0.1
       SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-ruoyi-vue-pro}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
@@ -83,6 +107,8 @@ services:
       # 需与前端打包时的 VITE_APP_CAPTCHA_ENABLE 一致
       YUDAO_CAPTCHA_ENABLE: ${YUDAO_CAPTCHA_ENABLE:-true}
       YUDAO_DEMO: "false"
+      PAY_NOTIFY_BASE_URL: ${PAY_NOTIFY_BASE_URL:-http://yudao-server:48080}
+      TENCENT_LBS_KEY: ${TENCENT_LBS_KEY:-}
     depends_on:
       mysql:
         condition: service_healthy
